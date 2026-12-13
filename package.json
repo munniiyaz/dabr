@@ -1,0 +1,13 @@
+{
+  "name": "dabr",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Dabr — AI grocery price-comparison assistant for Riyadh",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"engine/test/**/*.test.ts\""
+  }
+}
