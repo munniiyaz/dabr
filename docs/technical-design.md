@@ -90,6 +90,8 @@ Why: a wrong price is the biggest trust risk (decisions 28, 45), and language mo
 4. **Human review queue:** prioritized by product popularity (top ~1,000 first) and by user "not the same product" reports.
 5. Reviewed matches are locked and reused; they also become training examples for better matching.
 
+**Status (2026-12-14): rule-based matcher v0 built** (`matcher/` in the repo). It parses brand, kind, size and pack count from messy English and Arabic names, groups the same product across stores, and gives each match high / medium / low. Extra strictness learned from the real Danube data: a listing that could be two different products of another store is left unmatched (ambiguous), and a name with two or more extra variant words is treated as a different product line. On the synthetic answer key: 100% of matches correct, 82% of true pairs found; every miss is a listing with no size. On real Danube data, 91% of listings are understood well enough to compare. The AI judgment step (point 2) comes with the AI layer, for the "unsure" cases only.
+
 ---
 
 ## 5. Price records and reference data
@@ -212,8 +214,9 @@ listing ID · price · regular price · offer type and terms (multi-buy, member-
 
 ## 13. Build order (updated per decision 47)
 
-1. **Test slice:** a real, messy snapshot of 2–3 stores (~300–500 products), plus deliberate edge cases. **In parallel:** data feasibility + legal check for all 6 candidate stores.
-2. **Engine** with the scenario test library.
+1. *(Done: Danube real, 559 listings; Carrefour, LuLu and an Othaim flyer synthetic.)* **Test slice:** a real, messy snapshot of 2–3 stores (~300–500 products), plus deliberate edge cases. **In parallel:** data feasibility + legal check for all 6 candidate stores.
+2. **Engine** with the scenario test library. *(Done: engine v0, 30 tests.)*
+2a. **Matching** v0 on the test slice. *(Done 2026-12-14: see section 4 status and `data/test-slice/reports/matching-report.md`.)*
 3. **AI layer** + Arabic dialect benchmark to pick the model; test with real lists from family and friends.
 4. **App + shared list pages** (React Native/Expo, decision 48).
 5. **Scale data:** collectors for all feasible stores, price history running, reference tables completed, human review of top products.
