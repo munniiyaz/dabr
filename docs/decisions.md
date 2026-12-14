@@ -1,6 +1,6 @@
 # Dabr (دبر): Product Discovery Record
 
-_Living record of the discovery process. Updated as decisions are made. Last updated: 2026-12-13 (decision 49)._
+_Living record of the discovery process. Updated as decisions are made. Last updated: 2026-12-14 (decision 49 update)._
 
 ## Name
 **Dabr (دبر)**: a Najdi word for a smart, resourceful person, especially with money. Someone who knows where and when to put money, what's worth it, and how to find good deals. This is the product's personality in one word: the friend who's "دبر".
@@ -258,6 +258,7 @@ A chat-based AI grocery shopping assistant for Saudi Arabia, launching in Riyadh
     - **No getting around blocks, including with browser agents** (e.g. Claude in Chrome): a site that blocks automated collection is handled by asking the store, using its flyers, or leaving it out (decision 33). Claude in Chrome may help gather the small test snapshot only from sites that don't block and whose terms allow it.
 48. **Stack: React Native (Expo) + TypeScript, with Supabase (decided 2026-12-12).** Same stack as Mushafna. One language (TypeScript) across the app, the web pages (shared lists, web chat) and server functions. Test Arabic right-to-left layout early, in the first screens.
 49. **Test slice stores (decided 2026-12-13), based on the feasibility check (`claude/dabr-store-feasibility-check.md`):** Carrefour + LuLu + Danube websites (cheap, middle and premium; all with own delivery), plus a sample of Othaim flyer items to test the flyer / in-store path. **Al Mazraa dropped** from the Riyadh launch candidates (small Riyadh presence). Panda still to verify (website prices vs app-only).
+    - **Update 2026-12-14:** Carrefour's and LuLu's terms prohibit copying/storing their content for commercial use without permission (Carrefour also prohibits automated agents), so their part of the test slice is **synthetic** (their website style, invented prices) until permission. **Danube: the founder confirmed Danube is OK with it** → real Danube data in the test slice. Othaim flyer: synthetic for now. Permission letters to be sent later (founder's choice), before launch.
 
 ## Assistant suggestions not objected to (treated as accepted, open to revisit)
 

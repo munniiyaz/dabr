@@ -1,6 +1,6 @@
 # Dabr — Store feasibility check (first pass)
 
-_2026-12-13. Desk research from public web pages (store websites, FAQs, app store listings, news). Purpose: decide which stores can be v1 sources under decision 33 (supermarket websites + flyers only) and pick 2–3 for the test slice (decision 47). **Not yet checked:** each site's terms of use and robots rules (part of the legal review), and how each site loads its data technically._
+_2026-12-13, terms check added 2026-12-14. Desk research from public web pages (store websites, FAQs, app store listings, news). Purpose: decide which stores can be v1 sources under decision 33 (supermarket websites + flyers only) and pick 2–3 for the test slice (decision 47). **Not yet checked:** each site's terms of use and robots rules (part of the legal review), and how each site loads its data technically._
 
 ## Summary
 
@@ -27,6 +27,21 @@ _2026-12-13. Desk research from public web pages (store websites, FAQs, app stor
 - Covers the cheap end (LuLu), the middle (Carrefour) and the premium end (Danube).
 - All three have real online delivery, so delivery fees, speed and splits can be tested.
 - Othaim flyer items test the in-store rule and flyer validity dates.
+
+
+## Terms of use check (2026-12-14) — important
+
+Read from each store's own terms pages. Not legal advice; a Saudi lawyer should confirm.
+
+| Store | What the terms say | Effect |
+|---|---|---|
+| **Carrefour KSA** | Users agree not to use any engine, software, tool or agent to access the site, **explicitly including spiders, robots and intelligent agents**. Any use of the site or its contents, **including copying or storing** it in whole or part, other than for **personal, non-commercial use**, is prohibited without permission. | **Automated collection is prohibited.** Copying prices into a commercial product needs Carrefour's permission. |
+| **LuLu KSA** | Site provided **for personal use**. Content protected by copyright, trademarks and **database rights**; copying, reproducing or using the content for **commercial purposes needs written permission**. No explicit anti-robot clause found, but users may not circumvent technical measures. | **Commercial reuse of their data needs written permission.** |
+| **Danube** | Terms page not found yet. | Unknown — to check. |
+
+**Conclusion:** under decision 33 (follow each source's terms; no getting around them), Dabr cannot collect prices from Carrefour's or LuLu's websites — automatically or by copying for the test slice — without their permission. This affects the v1 data plan, not only the test slice. Options are being discussed with the founder (permission/partnerships, flyers, in-store observation, synthetic test data, lawyer's opinion).
+
+Sources: Carrefour KSA terms (carrefourksa.com/mafsau/en/helpcenter/topics/223?articleId=4385); LuLu KSA terms (gcc.luluhypermarket.com/ar-sa/termsAndConditions-sa/).
 
 ## Still to do
 - Legal review: terms of use and robots rules for Carrefour, LuLu and Danube (before any automated collection).
