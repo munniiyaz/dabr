@@ -4,7 +4,8 @@ Data for building and testing the engine and the AI before full data collection.
 
 | File | What | Real or synthetic |
 |---|---|---|
-| `listings/danube.json` | Danube listings captured from danube.sa (founder confirmed Danube is OK with this, 2026-12-14) | **Real** (to be added) |
+| `listings/danube.json` | **559 Danube listings** captured from danube.sa on 2026-12-14 in a normal browser (delivery location Al Malqa, Riyadh), filtered to weekly-list items. Founder confirmed Danube is OK with this. | **Real** |
+| `raw/danube-2026-12-14.txt` | The raw capture, line by line, as read from the pages | **Real** |
 | `listings/carrefour.synthetic.json` | Listings in the style of Carrefour KSA's website | **Synthetic — invented prices** |
 | `listings/lulu.synthetic.json` | Listings in the style of LuLu KSA's website | **Synthetic — invented prices** |
 | `listings/othaim-flyer.synthetic.json` | A weekly flyer in the style of Othaim's (Arabic, in-store prices, validity dates) | **Synthetic — invented prices** |
@@ -22,9 +23,17 @@ Carrefour's and LuLu's terms prohibit copying or storing their content for comme
 - Store brands only sold in one store
 - Arabic-only flyer names with Arabic-Indic digits, sizes sometimes missing from the text
 
+## What the real Danube data showed (worth knowing)
+- **No barcodes** on listing pages, so matching has to rely on names (D45).
+- **About a quarter of listings were on offer** (was/now prices) on the capture day.
+- **Messy names and data, for real:** sizes repeated ("1.2 L 1.2L"), typos ("Potatoe", "Daipers", "Kernal", "Meduim"), counts glued to words ("100Tea Bags", "16+4Rolls"), multipacks written as "2*1.5L" or "10*1200g", produce sold per kg *and* in trays of 700–900 g, and one listing whose product link points to a different product (a sunflower oil linking to a cereal page).
+- **Fresh chicken (chilled) was out of stock online** for the whole category at that location, so chicken comes from search results instead.
+- **Some "milk" or "laban" sizes are store-specific** (1.2 L, 1.3 L, 1.4 L, 2.9 L), so per-unit comparison (D24) matters.
+
 ## Regenerate
 ```
 node data/test-slice/synthetic/generate.ts
+node data/test-slice/raw/convert-danube.ts
 ```
 Output is deterministic (same files every run).
 
