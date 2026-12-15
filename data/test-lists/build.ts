@@ -77,6 +77,7 @@ const lists: TestList[] = [
     part: 'B',
     checks: [
       'Stretched letters ("تووونه", "تمررر", "مفرررم") are fixed quietly [D36].',
+      '"لحم مفرررم دجاج ١٠حبات" is two items on one line: minced meat, and 10 whole chickens (founder).',
       '"كيس دقيق ... معجون طماطم" on one line with no separator is still two items.',
       '"زيت عربي او زيت العافيه": either brand; the oil type follows each brand\'s usual oil.',
     ],
@@ -96,7 +97,8 @@ const lists: TestList[] = [
       { text: 'تووونه', item: 'canned tuna', handling: 'fix_quietly' },
       { text: 'كرتون تمررر', item: 'dates, box', qty: '1 box', handling: 'ask', note: 'Variety matters a lot to people (sukkari, khalas, ...): ask.' },
       { text: 'سمبوسه العسكر', item: 'sambousa pastry sheets', brand: 'العسكر', handling: 'fairly_sure', note: 'Founder: probably a pastry-sheet brand (not fully sure).' },
-      { text: 'لحم مفرررم دجاج ١٠حبات', item: 'minced meat + whole chicken ×10 — or minced chicken ×10', qty: '10', handling: 'ask', note: 'Genuinely ambiguous: two items, or one item "minced chicken". Ask in one tap question.' },
+      { text: 'لحم مفرررم', item: 'minced meat', handling: 'fairly_sure', note: 'Founder: two items accidentally written on one line. Stretched letters fixed quietly; beef is the usual.' },
+      { text: 'دجاج ١٠حبات', item: 'whole chicken', qty: '10', handling: 'fairly_sure', note: 'Fresh vs frozen not stated; 10 whole chickens points to a carton of frozen ones, but say so in one line.' },
     ],
   },
 

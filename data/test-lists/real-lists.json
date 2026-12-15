@@ -194,6 +194,7 @@
       "part": "B",
       "checks": [
         "Stretched letters (\"تووونه\", \"تمررر\", \"مفرررم\") are fixed quietly [D36].",
+        "\"لحم مفرررم دجاج ١٠حبات\" is two items on one line: minced meat, and 10 whole chickens (founder).",
         "\"كيس دقيق ... معجون طماطم\" on one line with no separator is still two items.",
         "\"زيت عربي او زيت العافيه\": either brand; the oil type follows each brand's usual oil."
       ],
@@ -291,11 +292,17 @@
           "note": "Founder: probably a pastry-sheet brand (not fully sure)."
         },
         {
-          "text": "لحم مفرررم دجاج ١٠حبات",
-          "item": "minced meat + whole chicken ×10 — or minced chicken ×10",
+          "text": "لحم مفرررم",
+          "item": "minced meat",
+          "handling": "fairly_sure",
+          "note": "Founder: two items accidentally written on one line. Stretched letters fixed quietly; beef is the usual."
+        },
+        {
+          "text": "دجاج ١٠حبات",
+          "item": "whole chicken",
           "qty": "10",
-          "handling": "ask",
-          "note": "Genuinely ambiguous: two items, or one item \"minced chicken\". Ask in one tap question."
+          "handling": "fairly_sure",
+          "note": "Fresh vs frozen not stated; 10 whole chickens points to a carton of frozen ones, but say so in one line."
         }
       ],
       "text": "قائمة مقاضي رمضان\nزيت عربي او زيت العافيه\nكيس دقيق ابيض فوم او الكويتي معجون طماطم +خميره فوريه\nسميد +جوز الهند +بايكنج بودر فانيلا\nمكعبات ماجي +زبده\nرز+سكر+تووونه\nكرتون تمررر\nسمبوسه العسكر\nلحم مفرررم دجاج ١٠حبات"

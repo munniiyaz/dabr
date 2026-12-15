@@ -12,7 +12,7 @@
 | ask | tap-option question in the single round [D8] | 6 |
 | conditional | only if the price is good: one-line verdict [D50] | 1 |
 
-The 7 uncertain readings were confirmed by the founder on 2026-12-15 (noted on each item). Still open: "لحم مفرررم دجاج ١٠حبات" stays an *ask* item.
+The 7 uncertain readings were confirmed by the founder on 2026-12-15 (noted on each item). "لحم مفرررم دجاج ١٠حبات" is two items (minced meat; 10 whole chickens).
 
 ## What these lists show (the AI must handle all of it)
 - **Many separators:** new lines, `+`, `،`, `,`, `_`, `-`, `و`, and sometimes **none** ("بيض حليب بودرة", "فوم او الكويتي معجون طماطم").
