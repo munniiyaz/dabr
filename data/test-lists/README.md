@@ -6,13 +6,13 @@
 
 | Handling | Meaning | Count |
 |---|---|---|
-| assume | obvious normal version, one-line assumption [D8] | 78 |
+| assume | obvious normal version, one-line assumption [D8] | 80 |
 | fix_quietly | typo / stretched letters [D36] | 2 |
-| fairly_sure | best guess + one tappable line [D36] | 38 |
+| fairly_sure | best guess + one tappable line [D36] | 36 |
 | ask | tap-option question in the single round [D8] | 6 |
-| conditional | only if the price is good (open question) | 1 |
+| conditional | only if the price is good: one-line verdict [D50] | 1 |
 
-Items marked `review: true` (7) are readings the assistant isn't sure of; the founder confirms them.
+The 7 uncertain readings were confirmed by the founder on 2026-12-15 (noted on each item). Still open: "لحم مفرررم دجاج ١٠حبات" stays an *ask* item.
 
 ## What these lists show (the AI must handle all of it)
 - **Many separators:** new lines, `+`, `،`, `,`, `_`, `-`, `و`, and sometimes **none** ("بيض حليب بودرة", "فوم او الكويتي معجون طماطم").

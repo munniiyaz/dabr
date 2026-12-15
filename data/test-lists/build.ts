@@ -9,7 +9,7 @@ type Handling =
   | 'fix_quietly' // typo, stretched letters, nickname: sure, fix silently [D36]
   | 'fairly_sure' // best guess + one line the user can tap to change [D36]
   | 'ask' // no normal version: ask with tap options, in the single round [D8]
-  | 'conditional' // user wants it only if the price is good (open question, see README)
+  | 'conditional' // only if the price is good [D50]
   | 'out_of_scope'; // [D34]
 
 interface Expected {
@@ -68,7 +68,7 @@ const lists: TestList[] = [
       { text: 'مهلبيه', item: 'muhallabia (milk pudding) mix', handling: 'fairly_sure' },
       { text: 'جلي', item: 'jelly powder', handling: 'fairly_sure', note: 'Flavour not stated.' },
       { text: 'كريم كراميل', item: 'creme caramel mix', handling: 'assume' },
-      { text: 'جلي بقري', item: 'gelatin powder (beef)', handling: 'fairly_sure', review: true },
+      { text: 'جلي بقري', item: 'gelatin powder (beef)', handling: 'fairly_sure', note: 'Confirmed by founder.' },
     ],
   },
   {
@@ -82,7 +82,7 @@ const lists: TestList[] = [
     ],
     expected: [
       { text: 'زيت عربي او زيت العافيه', item: 'cooking oil', brand: ['Al Arabi', 'Afia'], handling: 'assume' },
-      { text: 'كيس دقيق ابيض فوم او الكويتي', item: 'white flour, bag', brand: ['فوم (unknown)', 'Kuwaiti Flour Mills'], handling: 'fairly_sure', review: true, note: '"فوم" not recognised as a brand; could be a brand or a typo.' },
+      { text: 'كيس دقيق ابيض فوم او الكويتي', item: 'white flour, bag', brand: ['فوم', 'Kuwaiti Flour Mills'], handling: 'assume', note: 'Founder: فوم is a flour brand. Either brand is fine.' },
       { text: 'معجون طماطم', item: 'tomato paste', handling: 'assume' },
       { text: 'خميره فوريه', item: 'instant yeast', handling: 'assume' },
       { text: 'سميد', item: 'semolina', handling: 'fairly_sure', note: 'Fine or coarse not stated.' },
@@ -95,7 +95,7 @@ const lists: TestList[] = [
       { text: 'سكر', item: 'white sugar', handling: 'assume' },
       { text: 'تووونه', item: 'canned tuna', handling: 'fix_quietly' },
       { text: 'كرتون تمررر', item: 'dates, box', qty: '1 box', handling: 'ask', note: 'Variety matters a lot to people (sukkari, khalas, ...): ask.' },
-      { text: 'سمبوسه العسكر', item: 'sambousa (frozen or pastry sheets)', brand: 'العسكر', handling: 'fairly_sure', review: true },
+      { text: 'سمبوسه العسكر', item: 'sambousa pastry sheets', brand: 'العسكر', handling: 'fairly_sure', note: 'Founder: probably a pastry-sheet brand (not fully sure).' },
       { text: 'لحم مفرررم دجاج ١٠حبات', item: 'minced meat + whole chicken ×10 — or minced chicken ×10', qty: '10', handling: 'ask', note: 'Genuinely ambiguous: two items, or one item "minced chicken". Ask in one tap question.' },
     ],
   },
@@ -178,7 +178,7 @@ const lists: TestList[] = [
       { text: 'دريم ويب', item: 'Dream Whip whipped-topping mix', brand: 'Dream Whip', handling: 'assume' },
       { text: 'شعيريه باكستانيه', item: 'Pakistani (roasted) vermicelli', handling: 'assume' },
       { text: 'كنافه شعيريه', item: 'kunafa dough (shredded)', handling: 'assume' },
-      { text: 'قشطه جيمر', item: 'gaimar (clotted cream)', handling: 'fairly_sure', review: true },
+      { text: 'قشطه جيمر', item: 'gaimar (clotted cream)', handling: 'assume', note: 'Confirmed by founder.' },
     ],
   },
 
@@ -229,7 +229,7 @@ const lists: TestList[] = [
     checks: ['"رز" followed by "رز مصري" and "رز بسمتي": the plain "رز" is most likely a heading for the two types, not a third rice. Fairly sure, one line.'],
     expected: [
       { text: 'طحين', item: 'white flour', handling: 'assume' },
-      { text: 'رز', item: '(heading for the rice types below)', handling: 'fairly_sure', review: true },
+      { text: 'رز', item: '(heading for the rice types below)', handling: 'fairly_sure', note: 'Founder: a heading, not a third rice.' },
       { text: 'رز مصري', item: 'Egyptian rice', handling: 'assume' },
       { text: 'رز بسمتي', item: 'basmati rice', handling: 'assume' },
       { text: 'حليب بودر', item: 'powdered milk', handling: 'fairly_sure' },
@@ -267,7 +267,7 @@ const lists: TestList[] = [
       'Blank line inside the list is ignored [D42].',
     ],
     expected: [
-      { text: 'صدور رويال ١٠', item: 'chicken breasts', brand: 'رويال', qty: '10 (packs)', handling: 'fairly_sure', review: true, note: '"رويال" read as a brand; 10 = packs.' },
+      { text: 'صدور رويال ١٠', item: 'chicken breasts', brand: 'رويال', qty: 'about 10 breasts in total (not 10 packs)', handling: 'fairly_sure', note: 'Founder: رويال is a brand; 10 = breasts, so pick packs adding up to about 10.' },
       { text: 'كرتون دجاج', item: 'frozen whole chicken, carton', qty: '1 carton', handling: 'fairly_sure', note: 'A carton of chicken is usually 10 frozen whole chickens.' },
       { text: '٣ حبات دجاج مبرد', item: 'whole chicken, fresh chilled', qty: '3', constraint: 'chilled (not frozen)', handling: 'assume' },
       { text: 'زبادي', item: 'yoghurt', handling: 'assume' },
@@ -282,15 +282,15 @@ const lists: TestList[] = [
     id: 'herbs-conditional',
     source: 8,
     checks: [
-      '"(لو سعره زين)" = only if the price is good: the item is conditional (open question, see README).',
+      '"(لو سعره زين)" = only if the price is good [D50]: judge vs other stores and its usual price, add or leave out, and say so in one line.',
       '"بلسم" is hair conditioner: personal care is in scope [D34].',
     ],
     expected: [
       { text: 'كزبرة', item: 'coriander, bunch', handling: 'assume' },
       { text: 'بصل اخضر', item: 'green onion, bunch', handling: 'assume' },
-      { text: 'نعناع رمان', item: 'mint + pomegranate (two items)', handling: 'fairly_sure', review: true, note: 'Two items on one line without a separator is the likeliest reading.' },
+      { text: 'نعناع رمان', item: 'mint + pomegranate (two items)', handling: 'fairly_sure', note: 'Founder: two items.' },
       { text: 'ليمون', item: 'lemons', handling: 'assume' },
-      { text: 'صنوبر (لو سعره زين)', item: 'pine nuts', handling: 'conditional' },
+      { text: 'صنوبر (لو سعره زين)', item: 'pine nuts', handling: 'conditional', note: 'D50: verdict vs other stores and usual price; add or leave out, always said in one line.' },
       { text: 'بلسم', item: 'hair conditioner', handling: 'fairly_sure', note: 'Brand and hair type not stated.' },
     ],
   },
@@ -324,7 +324,7 @@ const out = {
     fix_quietly: 'typo/stretched letters/nickname: fix silently [D36]',
     fairly_sure: 'best guess + one tappable line [D36]',
     ask: 'ask with tap options in the single round [D8]',
-    conditional: 'only if the price is good (open question)',
+    conditional: 'only if the price is good: one-line verdict, never dropped silently [D50]',
     out_of_scope: '[D34]',
   },
   fullLists: blocks.map((text, i) => ({ source: i, text, parts: lists.filter((l) => l.source === i).map((l) => l.id) })),

@@ -5,7 +5,7 @@
     "fix_quietly": "typo/stretched letters/nickname: fix silently [D36]",
     "fairly_sure": "best guess + one tappable line [D36]",
     "ask": "ask with tap options in the single round [D8]",
-    "conditional": "only if the price is good (open question)",
+    "conditional": "only if the price is good: one-line verdict, never dropped silently [D50]",
     "out_of_scope": "[D34]"
   },
   "fullLists": [
@@ -183,7 +183,7 @@
           "text": "جلي بقري",
           "item": "gelatin powder (beef)",
           "handling": "fairly_sure",
-          "review": true
+          "note": "Confirmed by founder."
         }
       ],
       "text": "قائمة مقاضي رمضان\nشوربة كويكر\nمكرونه قودي كيس\nفيمتو،تانج,سنكويك\nقشطة تاج او مراعي +دريم ويب جبن كيري وجبن مثلثات\nكرتون بسكوت شاي اولكر\nحليب نيدو+مهلبيه\nجلي +كريم كراميل +جلي بقري"
@@ -211,12 +211,11 @@
           "text": "كيس دقيق ابيض فوم او الكويتي",
           "item": "white flour, bag",
           "brand": [
-            "فوم (unknown)",
+            "فوم",
             "Kuwaiti Flour Mills"
           ],
-          "handling": "fairly_sure",
-          "review": true,
-          "note": "\"فوم\" not recognised as a brand; could be a brand or a typo."
+          "handling": "assume",
+          "note": "Founder: فوم is a flour brand. Either brand is fine."
         },
         {
           "text": "معجون طماطم",
@@ -286,10 +285,10 @@
         },
         {
           "text": "سمبوسه العسكر",
-          "item": "sambousa (frozen or pastry sheets)",
+          "item": "sambousa pastry sheets",
           "brand": "العسكر",
           "handling": "fairly_sure",
-          "review": true
+          "note": "Founder: probably a pastry-sheet brand (not fully sure)."
         },
         {
           "text": "لحم مفرررم دجاج ١٠حبات",
@@ -570,8 +569,8 @@
         {
           "text": "قشطه جيمر",
           "item": "gaimar (clotted cream)",
-          "handling": "fairly_sure",
-          "review": true
+          "handling": "assume",
+          "note": "Confirmed by founder."
         }
       ],
       "text": "للحلويات:\nقشطه\nنستله\nحليب مكثف\nحليب بودر\nدريم ويب\nشعيريه باكستانيه\nكنافه شعيريه\nقشطه جيمر"
@@ -730,7 +729,7 @@
           "text": "رز",
           "item": "(heading for the rice types below)",
           "handling": "fairly_sure",
-          "review": true
+          "note": "Founder: a heading, not a third rice."
         },
         {
           "text": "رز مصري",
@@ -832,10 +831,9 @@
           "text": "صدور رويال ١٠",
           "item": "chicken breasts",
           "brand": "رويال",
-          "qty": "10 (packs)",
+          "qty": "about 10 breasts in total (not 10 packs)",
           "handling": "fairly_sure",
-          "review": true,
-          "note": "\"رويال\" read as a brand; 10 = packs."
+          "note": "Founder: رويال is a brand; 10 = breasts, so pick packs adding up to about 10."
         },
         {
           "text": "كرتون دجاج",
@@ -888,7 +886,7 @@
       "id": "herbs-conditional",
       "source": 8,
       "checks": [
-        "\"(لو سعره زين)\" = only if the price is good: the item is conditional (open question, see README).",
+        "\"(لو سعره زين)\" = only if the price is good [D50]: judge vs other stores and its usual price, add or leave out, and say so in one line.",
         "\"بلسم\" is hair conditioner: personal care is in scope [D34]."
       ],
       "expected": [
@@ -906,8 +904,7 @@
           "text": "نعناع رمان",
           "item": "mint + pomegranate (two items)",
           "handling": "fairly_sure",
-          "review": true,
-          "note": "Two items on one line without a separator is the likeliest reading."
+          "note": "Founder: two items."
         },
         {
           "text": "ليمون",
@@ -917,7 +914,8 @@
         {
           "text": "صنوبر (لو سعره زين)",
           "item": "pine nuts",
-          "handling": "conditional"
+          "handling": "conditional",
+          "note": "D50: verdict vs other stores and usual price; add or leave out, always said in one line."
         },
         {
           "text": "بلسم",

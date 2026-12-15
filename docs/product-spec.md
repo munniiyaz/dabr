@@ -1,6 +1,6 @@
 # Dabr (دبر) — Product Specification v1.0
 
-_Final spec, 2026-12-12. Consolidates decisions 1–48 (`claude/dabr-product-spec-decisions.md`, the decision log with dates and reasons) and the technical design (`claude/dabr-technical-design-draft.md`). Decision numbers in brackets, e.g. [D24], point to the log. If this spec and the log ever disagree, the log's latest decision wins and this spec must be corrected._
+_Final spec, 2026-12-12. Consolidates decisions 1–48 (later decisions are added in place) (`claude/dabr-product-spec-decisions.md`, the decision log with dates and reasons) and the technical design (`claude/dabr-technical-design-draft.md`). Decision numbers in brackets, e.g. [D24], point to the log. If this spec and the log ever disagree, the log's latest decision wins and this spec must be corrected._
 
 **Audience:** an AI coding assistant or a development team. The basic product decisions are made; build to them, and raise a question instead of silently changing one.
 
@@ -158,6 +158,10 @@ Corrections teach Dabr per user (lightly) and feed a shared spelling/nickname di
 What the user fixes (brand, store, channel, timing) is respected; "cheapest" optimizes inside it. Mention relaxing a constraint once, only when the difference is big. **Impossible combinations:** say so and give tap options that each relax one constraint:
 > Lulu doesn't carry Almarai laban. [Almarai at Danube, SAR 7.50] [Another brand at Lulu, SAR 5.75]
 Latest message wins; the basket re-runs.
+
+**Brand alternatives:** "تاج او مراعي" = either brand is fine; pick the better value and name it. **Counts of pieces** ("صدور ١٠") are the total wanted; choose packs that add up to about that.
+
+**"Only if the price is good"** ("صنوبر (لو سعره زين)") [D50]: judge against other stores and the item's usual price; good → added, with one line; not good → left out of the totals with one line and [Add anyway]. Never dropped silently. With little price history, judge against other stores only and say so.
 
 ### 5.4 Learning [D18, D29]
 - **Facts** the user states (location, subscriptions, memberships, "I have a driver", household size, regular store, city) are remembered until changed.

@@ -260,6 +260,16 @@ A chat-based AI grocery shopping assistant for Saudi Arabia, launching in Riyadh
 49. **Test slice stores (decided 2026-12-13), based on the feasibility check (`claude/dabr-store-feasibility-check.md`):** Carrefour + LuLu + Danube websites (cheap, middle and premium; all with own delivery), plus a sample of Othaim flyer items to test the flyer / in-store path. **Al Mazraa dropped** from the Riyadh launch candidates (small Riyadh presence). Panda still to verify (website prices vs app-only).
     - **Update 2026-12-14:** Carrefour's and LuLu's terms prohibit copying/storing their content for commercial use without permission (Carrefour also prohibits automated agents), so their part of the test slice is **synthetic** (their website style, invented prices) until permission. **Danube: the founder confirmed Danube is OK with it** → real Danube data in the test slice. Othaim flyer: synthetic for now. Permission letters to be sent later (founder's choice), before launch.
 
+### Decisions from real shopping lists (2026-12-15)
+
+50. **"Only if the price is good" items, e.g. "صنوبر (لو سعره زين)" (decided 2026-12-15).** Dabr gives a verdict instead of just pricing the item:
+    - Judge the price against **other stores** and against the item's **usual price** from price history [D23].
+    - **Good price** → add it to the basket and say so in one line ("Pine nuts are **SAR 28** at Danube, cheaper than usual, so I added them").
+    - **Not good** → leave it out of the totals and say so in one line with a tap to override ("SAR 45 is above the usual SAR 35, so I left them out. [Add anyway]").
+    - **Never dropped silently.** Every number in the verdict comes from the engine [D46].
+    - **Little history yet** (early on, or a rare item): judge against other stores only, and say that's what the judgment is based on.
+    - Clarifications from the same lists: "A او B" brands = either is fine, so pick the better value of the two and say which; a stated count of pieces ("صدور رويال ١٠" = about 10 breasts) is the total amount, so choose packs that add up to about that.
+
 ## Assistant suggestions not objected to (treated as accepted, open to revisit)
 
 - **Price storage:** prices collected on a schedule into our own database; the AI searches that, not stores live. Needed for instant basket re-runs.
