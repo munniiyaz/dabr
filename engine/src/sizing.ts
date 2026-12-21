@@ -116,6 +116,7 @@ export function chooseForStore(
     const product = productById.get(record.productId);
     if (!product || product.kind !== item.kind) continue;
     if (item.brand && product.brand !== item.brand) continue;
+    if (item.brands && item.brands.length > 0 && !item.brands.includes(product.brand)) continue; // "A or B" [D50]
     if (!isUsable(record, product, store, mode, context)) continue;
     const price = effectivePrice(record, context);
     if (price === null) continue;

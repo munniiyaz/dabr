@@ -145,6 +145,8 @@ listing ID · price · regular price · offer type and terms (multi-buy, member-
 
 ## 7. AI conversation layer
 
+**Status (2026-12-21): AI layer v0 built** (`ai/` in the repo; see `ai/README.md`). Implemented as a fixed three-step pipeline rather than a free tool-calling loop: (1) the model reads the message into a structured list (kind, brands, quantity, assume/ask/fix/conditional), with no prices; (2) the engine prices it and the result is packed as "facts" with every number written out; (3) the model writes the reply from the facts, and the number check rejects any number not in the facts or the user's message (rewrite up to 3 times, then a plain template). The engine gained "either brand" items ("تاج او مراعي", D50). A Supabase Edge Function `chat` holds the API key as a secret (written, not deployed). Benchmark script ready (`ai/eval/benchmark.ts`); model choice waits on its first run with the API key.
+
 **Model choice:** to be decided by testing on real Saudi-dialect grocery messages (understanding + reply quality in light Saudi dialect, formal Arabic and English, decision 14). Run a small benchmark of real-style lists before choosing.
 
 **How it works (tool calling):** the model doesn't see the database directly; it calls tools:
@@ -217,7 +219,7 @@ listing ID · price · regular price · offer type and terms (multi-buy, member-
 1. *(Done: Danube real, 559 listings; Carrefour, LuLu and an Othaim flyer synthetic.)* **Test slice:** a real, messy snapshot of 2–3 stores (~300–500 products), plus deliberate edge cases. **In parallel:** data feasibility + legal check for all 6 candidate stores.
 2. **Engine** with the scenario test library. *(Done: engine v0, 30 tests.)*
 2a. **Matching** v0 on the test slice. *(Done 2026-12-14: see section 4 status and `data/test-slice/reports/matching-report.md`.)*
-3. **AI layer** + Arabic dialect benchmark to pick the model; test with real lists from family and friends.
+3. *(v0 built 2026-12-21; benchmark run pending the API key.)* **AI layer** + Arabic dialect benchmark to pick the model; test with real lists from family and friends.
 4. **App + shared list pages** (React Native/Expo, decision 48).
 5. **Scale data:** collectors for all feasible stores, price history running, reference tables completed, human review of top products.
 6. **Soft launch** (small group), then main launch — possibly timed before Ramadan 2027 (decision 43 note).

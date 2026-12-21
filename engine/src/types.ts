@@ -89,6 +89,8 @@ export interface ItemRequest {
   kind: string;
   /** Named brand: only this brand is compared [D7, D26]. */
   brand?: string;
+  /** Either of these brands is fine ("تاج او مراعي"); the better value wins [D50]. */
+  brands?: string[];
   /** Only this store for this item [D39]. */
   storeId?: string;
   /** "big"/"small" size words [D24]. */

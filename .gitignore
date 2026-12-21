@@ -4,3 +4,11 @@ node_modules/
 !.env.example
 *.log
 .DS_Store
+
+# Secrets: API keys live in Supabase secrets or a local env file, never in git
+*.env
+.env*
+!.env.example
+
+# Benchmark output is regenerated; keep only reports we choose to commit
+ai/eval/reports/*.json

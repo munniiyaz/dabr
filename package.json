@@ -8,6 +8,6 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test \"engine/test/**/*.test.ts\" \"matcher/test/**/*.test.ts\"", "eval:matching": "node matcher/eval.ts"
+    "test": "node --test \"engine/test/**/*.test.ts\" \"matcher/test/**/*.test.ts\" \"ai/test/**/*.test.ts\"", "eval:matching": "node matcher/eval.ts"
   }
 }

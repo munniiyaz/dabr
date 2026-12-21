@@ -88,3 +88,11 @@ test('D38: occasion quantities may use bulk sizes and cover the need', () => {
   assert.ok(choice.units >= 30000);
   assert.equal(choice.cost, sar(210)); // 3 × 10kg beats 2 × 25kg (SAR 280)
 });
+
+test('D50: "Almarai or Nadec" → either brand is fine, the better value wins; other brands are not used', () => {
+  const item: ItemRequest = { id: 'milk', label: 'حليب المراعي او نادك', kind: 'milk.fresh.full_fat', brands: ['Almarai', 'Nadec'] };
+  const { choice } = choose(item, 'milk', [rec('lulu', 'almarai1L', 6), rec('lulu', 'nadec1L', 5.5)]);
+  assert.equal(choice?.productId, 'nadec1L');
+  const onlyAlmarai: ItemRequest = { ...item, brands: ['Almarai'] };
+  assert.equal(choose(onlyAlmarai, 'milk', [rec('lulu', 'almarai1L', 6), rec('lulu', 'nadec1L', 5.5)]).choice?.productId, 'almarai1L');
+});
