@@ -1,7 +1,7 @@
 // Benchmark: how well each model reads the founder's real shopping lists, and what Dabr would reply.
 // Needs the API key in the environment. The key is read from the env file and never printed.
 //
-//   node --env-file=../dabr.env ai/eval/benchmark.ts --models claude-haiku-5-5,claude-sonnet-5-5
+//   node --env-file=../dabr-key.txt ai/eval/benchmark.ts --models claude-haiku-5-5,claude-sonnet-5-5
 //   options: --lists ramadan-A,desserts   only these lists
 //            --full                       also read the 9 original long lists whole [D42]
 //            --no-replies                 skip writing replies (reading only)
@@ -45,7 +45,7 @@ const withReplies = !args.includes('--no-replies');
 const dryRun = args.includes('--dry-run'); // plays back the expected readings: checks the harness, costs nothing
 const apiKey = process.env.ANTHROPIC_API_KEY ?? '';
 if (!apiKey && !dryRun) {
-  console.error('ANTHROPIC_API_KEY is not set. Run with --env-file=<path to your dabr.env>.');
+  console.error('ANTHROPIC_API_KEY is not set. Run with --env-file=<path to your dabr-key.txt>.');
   process.exit(1);
 }
 

@@ -18,13 +18,13 @@ The key is a password for your Anthropic account. **Never paste it into a chat, 
 
 **1. Supabase (for the app, permanent).** Supabase dashboard → project **Dabr** → **Edge Functions** → **Secrets** → **Add new secret**: name `ANTHROPIC_API_KEY`, value = your key → **Save**. The `chat` function (`supabase/functions/chat/`) reads it from there; the app never holds the key.
 
-**2. A local file on your Mac (for the benchmark only).** A plain-text file named `dabr.env`, in a folder **outside** this repo, containing one line:
+**2. A local file on your Mac (for the benchmark only).** A plain-text file named `dabr-key.txt`, in a folder **outside** this repo, containing one line:
 ```
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 `.gitignore` blocks `*.env` files anyway. Run the benchmark with:
 ```
-node --env-file=../dabr.env ai/eval/benchmark.ts --models claude-haiku-5-5,claude-sonnet-5-5
+node --env-file=../dabr-key.txt ai/eval/benchmark.ts --models claude-haiku-5-5,claude-sonnet-5-5
 ```
 
 ## Benchmark

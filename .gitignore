@@ -12,3 +12,4 @@ node_modules/
 
 # Benchmark output is regenerated; keep only reports we choose to commit
 ai/eval/reports/*.json
+dabr-key.txt
