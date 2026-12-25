@@ -76,3 +76,21 @@ test('D35: small talk goes straight to the writer, with no facts and so no numbe
   assert.equal(turn.facts, null);
   assert.equal(turn.reply, 'العفو! تبي شي ثاني للمقاضي؟');
 });
+
+test('D51: replies with nothing to price go to the light (cheaper) model; lists go to the main writer', async () => {
+  const reader = new FakeModel([{ toolInput: { intent: 'small_talk', language: 'en', season: null, headings: [], items: [] } }]);
+  const light = new FakeModel([{ text: 'You\u2019re welcome! Anything else for the list?' }]);
+  const turn = await handleTurn({ message: 'thanks', catalogue, context, reader, lightWriter: light });
+  assert.equal(turn.writerId, 'fake');
+  assert.equal(light.calls.length, 1);
+  assert.equal(reader.calls.length, 1, 'the reader only read; it did not write');
+});
+
+test('D28/D32: the split difference is never negative; a split that adds a missing item "costs more by"', async () => {
+  const f = (await handleTurn({
+    message: 'x', catalogue, context,
+    reader: new FakeModel([{ toolInput: reading }, (req) => ({ text: `**SAR ${factsOf(req).bestSingleStore.total}**` })]),
+  })).facts!;
+  for (const v of [f.splitIsLessBy, f.splitCostsMoreBy]) if (v !== null) assert.ok(Number(v) > 0);
+  assert.ok(!(f.splitIsLessBy && f.splitCostsMoreBy), 'never both');
+});

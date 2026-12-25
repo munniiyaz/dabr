@@ -4,7 +4,7 @@ import { KNOWN_BRANDS } from '../../matcher/src/index.ts';
 import type { BasketResult, UserContext } from '../../engine/src/index.ts';
 import type { Catalogue } from './catalogue.ts';
 import { buildFacts, price, resolve, type Facts } from './facts.ts';
-import type { Model } from './model.ts';
+import type { Model, Usage } from './model.ts';
 import { readMessage, type Reading } from './understand.ts';
 import { writeReply, type WriteResult } from './reply.ts';
 
@@ -16,6 +16,8 @@ export interface TurnInput {
   reader: Model;
   /** Writes the reply; defaults to the reader. */
   writer?: Model;
+  /** A cheaper model for replies with nothing to price (small talk, off-topic) [D51]. Defaults to the writer. */
+  lightWriter?: Model;
 }
 
 export interface TurnResult {
@@ -24,7 +26,9 @@ export interface TurnResult {
   result: BasketResult | null;
   reply: string;
   write: WriteResult;
-  usage: { reader: { inputTokens: number; outputTokens: number }; writer: { inputTokens: number; outputTokens: number } };
+  usage: { reader: Usage; writer: Usage };
+  /** Which model wrote the reply. */
+  writerId: string;
 }
 
 export function vocabulary(catalogue: Catalogue): { kinds: string[]; brands: string[] } {
@@ -45,6 +49,7 @@ export async function handleTurn(input: TurnInput): Promise<TurnResult> {
     facts = buildFacts(reading, resolved, priced.result, priced.conditional, input.catalogue);
   }
 
-  const write = await writeReply(input.writer ?? input.reader, input.message, reading, facts);
-  return { reading, facts, result, reply: write.reply, write, usage: { reader: readerUsage, writer: write.usage } };
+  const writer = facts ? (input.writer ?? input.reader) : (input.lightWriter ?? input.writer ?? input.reader);
+  const write = await writeReply(writer, input.message, reading, facts);
+  return { reading, facts, result, reply: write.reply, write, usage: { reader: readerUsage, writer: write.usage }, writerId: writer.id };
 }

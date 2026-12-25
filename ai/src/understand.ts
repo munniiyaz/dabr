@@ -1,7 +1,7 @@
 // Step 1 of a turn: the model reads the user's message into a structured list [D8, D36, D42, D50].
 // It never sees or produces prices.
 
-import type { Model, ToolSpec } from './model.ts';
+import type { Model, ToolSpec, Usage } from './model.ts';
 
 export type Handling = 'assume' | 'fix_quietly' | 'fairly_sure' | 'ask' | 'conditional' | 'out_of_scope';
 export type Intent = 'list' | 'single_check' | 'small_talk' | 'out_of_scope' | 'other';
@@ -10,7 +10,7 @@ export type Language = 'ar_saudi' | 'ar_formal' | 'ar_other' | 'en' | 'other';
 export interface ReadItem {
   /** The user's exact words for this item, copied verbatim (typos included). */
   text: string;
-  /** Short English description of what the user means. */
+  /** Short English description (optional; only for debugging, not sent by default). */
   item: string;
   /** Engine kind key from the vocabulary, or null if none fits. */
   kind: string | null;
@@ -51,10 +51,10 @@ export const READING_TOOL: ToolSpec = {
         type: 'array',
         items: {
           type: 'object',
-          required: ['text', 'item', 'kind', 'brands', 'quantity', 'sizeWord', 'constraint', 'handling', 'assumption', 'question'],
+          // Only text, kind and handling are required: the model omits fields that don't apply (cheaper and faster) [D51].
+          required: ['text', 'kind', 'handling'],
           properties: {
             text: { type: 'string' },
-            item: { type: 'string' },
             kind: { type: ['string', 'null'] },
             brands: { type: 'array', items: { type: 'string' } },
             quantity: {
@@ -99,22 +99,22 @@ Read the user's message and call the submit_reading tool exactly once. Do not wr
 - One item can hold two products only when the user clearly wrote two ("لحم مفروم دجاج ١٠ حبات" = minced meat; 10 whole chickens → two items).
 
 # Fields of an item
+Keep the output short: OMIT any field that doesn't apply (no nulls, no empty lists). Only text, kind and handling are always present.
 - text: the user's exact words for this item, copied verbatim with their spelling, so the app can point at them. Include the quantity words.
-- item: a short English description of what they mean ("Quaker oats (for soup)", "fresh full-fat milk").
 - kind: the matching key from the KIND VOCABULARY below, exactly as written, or null if none fits. Only use a key when the product really is that kind; a related product is null (cream cheese spread ≠ milk). If the user says "رز" with nothing else, pick the normal Saudi default (basmati).
-- brands: canonical English brand names, spelled as in the BRAND LIST when the brand is there (المراعي/مراعي/مرعي → "Almarai"). Brands used as product names count as the brand: نيدو → "Nido", ليبتون → "Lipton", كيري → "Kiri", كويكر → "Quaker", دريم ويب → "Dream Whip", فاين → "Fine". No brand named → [].
-- quantity: only if the user wrote one, as a number and a unit word ("piece", "carton", "bag", "kg", "pack"). Arabic-Indic digits → normal numbers. Otherwise null.
-- sizeWord: "big" for كبير/big, "small" for صغير/small, else null.
-- constraint: plain-word conditions in English ("not frozen", "chilled", "boneless"), else null.
+- brands: canonical English brand names, spelled as in the BRAND LIST when the brand is there (المراعي/مراعي/مرعي → "Almarai"); for a brand not in the list, write its usual English spelling. Brands used as product names count as the brand: نيدو → "Nido", ليبتون → "Lipton", كيري → "Kiri", كويكر → "Quaker", دريم ويب → "Dream Whip", فاين → "Fine". Omit when no brand is named.
+- quantity: only if the user wrote one, as a number and a unit word ("piece", "carton", "bag", "kg", "pack"). Arabic-Indic digits → normal numbers.
+- sizeWord: "big" for كبير/big, "small" for صغير/small.
+- constraint: plain-word conditions in English ("not frozen", "chilled", "boneless").
 - handling, one of:
   - "assume": there is an obvious normal version a family member could pick off the shelf without calling ("حليب" = fresh full-fat milk; "فيمتو" = Vimto cordial).
   - "fix_quietly": a typo, stretched letters (تووونه, تمررر, مفرررم) or a nickname you are sure about; read it as the real word.
-  - "fairly_sure": you have a best guess but a detail is open (flavour, shape, type); the app shows the guess with one tap to change it.
-  - "ask": no obvious normal version and a wrong guess would change the result ("فاكهة", "لحم" without type, "اجبان", "كرتون تمر" without the kind). Give a question.
+  - "fairly_sure": you have a best guess but a detail is open (flavour, shape, type); the app shows the guess with one tap to change it. Prefer this over asking when a wrong guess is cheap to fix.
+  - "ask": no obvious normal version AND a wrong guess would change the result a lot ("فاكهة", "لحم" without type, "اجبان", "كرتون تمر" without the kind). Give a question. Don't ask about flavour, shape or style (jelly flavour, pasta shape): use fairly_sure.
   - "conditional": the user wants it only if the price is good ("صنوبر (لو سعره زين)").
   - "out_of_scope": not a grocery, household, personal-care or baby product (e.g. an air fryer, medicine).
-- assumption: for assume / fix_quietly / fairly_sure / conditional, one short line in the USER'S language and dialect saying what you took it as ("أخذته حليب طازج كامل الدسم"). Do not mention sizes or prices and do not write any number the user didn't write. null otherwise.
-- question: only for "ask": one short question in the user's language and dialect with 2–5 tap options ("أي فاكهة؟" → ["موز","تفاح","برتقال","عنب"]). null otherwise.
+- assumption: only for "fairly_sure" and "conditional": a few words in the USER'S language and dialect saying what you took it as ("بلسم شعر", "جلي فراولة"). No sizes, prices, or numbers the user didn't write.
+- question: only for "ask": one short question in the user's language and dialect with 2–5 tap options ("أي فاكهة؟" → ["موز","تفاح","برتقال","عنب"]).
 
 # Limits
 - Long lists (20+ items): ask at most 5 questions, for the items where a wrong guess changes the result most. Everything else becomes "fairly_sure" with an assumption.
@@ -130,7 +130,7 @@ ${vocabulary.brands.join(', ')}`;
 
 export interface ReadResult {
   reading: Reading;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: Usage;
 }
 
 export async function readMessage(model: Model, message: string, vocabulary: { kinds: string[]; brands: string[] }): Promise<ReadResult> {
@@ -170,7 +170,7 @@ export function validateReading(raw: unknown): Reading {
         const handling = HANDLINGS.includes(x.handling as Handling) ? (x.handling as Handling) : 'fairly_sure';
         return {
           text: String(x.text ?? ''),
-          item: String(x.item ?? ''),
+          item: typeof x.item === 'string' ? x.item : '',
           kind: typeof x.kind === 'string' && x.kind ? x.kind : null,
           brands: Array.isArray(x.brands) ? x.brands.filter((b): b is string => typeof b === 'string' && b.length > 0) : [],
           quantity: q && typeof q.count === 'number' && q.count > 0 ? { count: q.count, unit: String(q.unit ?? '') } : null,

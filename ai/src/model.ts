@@ -18,8 +18,16 @@ export interface ModelRequest {
 export interface ModelResponse {
   text: string;
   toolInput?: unknown;
-  usage: { inputTokens: number; outputTokens: number };
+  /** inputTokens counts uncached input only; cached reads and cache writes are counted separately. */
+  usage: Usage;
   model: string;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
 }
 
 export interface Model {
@@ -58,7 +66,8 @@ export class AnthropicModel implements Model {
     const body: Record<string, unknown> = {
       model: this.opts.model,
       max_tokens: req.maxTokens ?? 4096,
-      system: req.system,
+      // The instructions are the same on every message, so they're cached: repeats cost a tenth [D51].
+      system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
       messages: req.messages,
     };
     if (req.tool) {
@@ -89,7 +98,7 @@ export class AnthropicModel implements Model {
       const json = (await res.json()) as {
         model: string;
         content: Array<{ type: string; text?: string; name?: string; input?: unknown }>;
-        usage: { input_tokens: number; output_tokens: number };
+        usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
       };
       const text = json.content
         .filter((c) => c.type === 'text')
@@ -100,7 +109,12 @@ export class AnthropicModel implements Model {
       return {
         text,
         toolInput: toolUse?.input,
-        usage: { inputTokens: json.usage.input_tokens, outputTokens: json.usage.output_tokens },
+        usage: {
+          inputTokens: json.usage.input_tokens,
+          outputTokens: json.usage.output_tokens,
+          cacheReadTokens: json.usage.cache_read_input_tokens ?? 0,
+          cacheWriteTokens: json.usage.cache_creation_input_tokens ?? 0,
+        },
         model: json.model,
       };
     }
@@ -113,6 +127,22 @@ export const PRICES_PER_MTOK: Record<string, { input: number; output: number }> 
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-opus-5-5': { input: 4, output: 20 },
 };
+
+/** Cost of one call in USD. Cache writes cost 1.25× input, cache reads 0.1× input. */
+export function costUsd(model: string, u: Usage): number {
+  const p = PRICES_PER_MTOK[model];
+  if (!p) return NaN;
+  return (u.inputTokens * p.input + (u.cacheWriteTokens ?? 0) * p.input * 1.25 + (u.cacheReadTokens ?? 0) * p.input * 0.1 + u.outputTokens * p.output) / 1e6;
+}
+
+export function addUsage(a: Usage, b: Usage): Usage {
+  return {
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    cacheReadTokens: (a.cacheReadTokens ?? 0) + (b.cacheReadTokens ?? 0),
+    cacheWriteTokens: (a.cacheWriteTokens ?? 0) + (b.cacheWriteTokens ?? 0),
+  };
+}
 
 /** A scripted model for tests: returns the given responses in order. */
 export class FakeModel implements Model {

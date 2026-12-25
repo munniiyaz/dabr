@@ -86,8 +86,10 @@ export interface Facts {
   storesChecked: string[];
   bestSingleStore: OptionFacts | null;
   bestSplit: OptionFacts | null;
-  /** bestSingleStore.total − bestSplit.total, when both exist. */
+  /** How much less the split costs than the best single store (only when it is less). */
   splitIsLessBy: string | null;
+  /** How much more the split costs (only when it is more, e.g. it adds an item the single store lacks) [D28]. */
+  splitCostsMoreBy: string | null;
   noSplitBecause: 'no_cheaper_split' | 'split_too_small_to_be_worth_it' | null;
   threeStoreSplit: OptionFacts | null;
   onlyFoundInOneStore: Array<{ item: string; store: string }>;
@@ -95,7 +97,7 @@ export interface Facts {
   outOfScope: string[];
   questions: Array<{ item: string; question: string; options: string[] }>;
   assumptions: Array<{ item: string; line: string }>;
-  tips: Array<{ item: string; store: string; product: string; price: string; perUnitCheaperByPercent: number }>;
+  tips: Array<{ item: string; store: string; product: string; price: string; betterValuePerUnitByPercent: number }>;
   caveats: Array<{ type: string; item: string | null; store: string; detail: string | null }>;
   onlyIfGoodPrice: Array<{
     item: string;
@@ -154,7 +156,7 @@ export function buildFacts(reading: Reading, resolved: Resolved, result: BasketR
     .sort((a, b) => b.unitSaving - a.unitSaving)
     .filter((t) => (tipItems.has(t.itemId) ? false : (tipItems.add(t.itemId), true)))
     .slice(0, 3)
-    .map((t) => ({ item: label(t.itemId), store: storeName(t.storeId), product: t.productName, price: sarText(t.cost), perUnitCheaperByPercent: Math.round(t.unitSaving * 100) }));
+    .map((t) => ({ item: label(t.itemId), store: storeName(t.storeId), product: t.productName, price: sarText(t.cost), betterValuePerUnitByPercent: Math.round(t.unitSaving * 100) }));
 
   const caveatSource = [...(result.bestSingle?.caveats ?? []), ...(result.bestSplit?.caveats ?? [])];
   const seen = new Set<string>();
@@ -196,7 +198,8 @@ export function buildFacts(reading: Reading, resolved: Resolved, result: BasketR
     storesChecked: catalogue.stores.map((s) => s.name),
     bestSingleStore: best,
     bestSplit: split,
-    splitIsLessBy: result.bestSingle && result.bestSplit ? sarText(result.bestSingle.realTotal - result.bestSplit.realTotal) : null,
+    splitIsLessBy: result.bestSingle && result.bestSplit && result.bestSplit.realTotal < result.bestSingle.realTotal ? sarText(result.bestSingle.realTotal - result.bestSplit.realTotal) : null,
+    splitCostsMoreBy: result.bestSingle && result.bestSplit && result.bestSplit.realTotal > result.bestSingle.realTotal ? sarText(result.bestSplit.realTotal - result.bestSingle.realTotal) : null,
     noSplitBecause: result.splitNote === 'tiny_split' ? 'split_too_small_to_be_worth_it' : result.splitNote === 'no_cheaper_split' ? 'no_cheaper_split' : null,
     threeStoreSplit: option(result.threeStoreMention),
     onlyFoundInOneStore: result.singleStoreItemIds.map((id) => {

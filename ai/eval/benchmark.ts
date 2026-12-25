@@ -13,7 +13,7 @@ import { normalize } from '../../matcher/src/index.ts';
 import { buildCatalogue, type RawListing } from '../src/catalogue.ts';
 import { handleTurn, vocabulary } from '../src/chat.ts';
 import { canonicalBrand } from '../src/facts.ts';
-import { AnthropicModel, PRICES_PER_MTOK, type Model } from '../src/model.ts';
+import { addUsage, AnthropicModel, costUsd, type Model, type Usage } from '../src/model.ts';
 import { readMessage, type Handling, type ReadItem } from '../src/understand.ts';
 
 interface Expected {
@@ -42,9 +42,10 @@ const models = (arg('--models') ?? 'claude-haiku-5-5,claude-sonnet-5-5').split('
 const onlyLists = arg('--lists')?.split(',');
 const withFull = args.includes('--full');
 const withReplies = !args.includes('--no-replies');
+const rescoreFile = arg('--rescore'); // re-score a saved run's readings with the current scoring: no API calls
 const dryRun = args.includes('--dry-run'); // plays back the expected readings: checks the harness, costs nothing
 const apiKey = process.env.ANTHROPIC_API_KEY ?? '';
-if (!apiKey && !dryRun) {
+if (!apiKey && !dryRun && !rescoreFile) {
   console.error('ANTHROPIC_API_KEY is not set. Run with --env-file=<path to your dabr-key.txt>.');
   process.exit(1);
 }
@@ -92,29 +93,54 @@ const GROUP: Record<Handling, string> = { assume: 'decide', fix_quietly: 'decide
 interface Pair {
   expected: Expected | null;
   got: ReadItem | null;
+  /** The second model item matched to a two-item entry: counts as found, not extra. */
+  secondOfTwo?: boolean;
 }
+
+/** Expected entries that are headings, not items: the model should put them in headings, not read them as items. */
+const isHeading = (e: Expected): boolean => /^\(heading/i.test(e.item);
+/** Expected entries that hold two items in one line ("نعناع رمان" = mint + pomegranate): up to 2 model items may match. */
+const slotsOf = (e: Expected): number => (/\(two items\)/i.test(e.item) || /two items/i.test(e.note ?? '') ? 2 : 1);
 
 function align(expected: Expected[], got: ReadItem[]): Pair[] {
   const scores: Array<{ e: number; g: number; s: number }> = [];
   expected.forEach((e, ei) => got.forEach((g, gi) => scores.push({ e: ei, g: gi, s: overlap(e.text, g.text) })));
   scores.sort((a, b) => b.s - a.s);
-  const usedE = new Set<number>();
+  const usedE = new Map<number, number>();
   const usedG = new Set<number>();
   const pairs: Pair[] = [];
-  for (const x of scores) {
-    if (x.s < 0.35 || usedE.has(x.e) || usedG.has(x.g)) continue;
-    usedE.add(x.e);
-    usedG.add(x.g);
-    pairs.push({ expected: expected[x.e] ?? null, got: got[x.g] ?? null });
+  // First pass: one model item per expected entry; second pass: the extra slot of two-item entries.
+  for (const pass of [1, 2]) {
+    for (const x of scores) {
+      const e = expected[x.e];
+      if (!e || x.s < 0.35 || usedG.has(x.g)) continue;
+      const n = usedE.get(x.e) ?? 0;
+      if (n >= Math.min(pass, slotsOf(e))) continue;
+      usedE.set(x.e, n + 1);
+      usedG.add(x.g);
+      pairs.push({ expected: e, got: got[x.g] ?? null, ...(n > 0 ? { secondOfTwo: true } : {}) });
+    }
   }
   expected.forEach((e, i) => !usedE.has(i) && pairs.push({ expected: e, got: null }));
+  pairs.sort((a, b) => Number(!!a.secondOfTwo) - Number(!!b.secondOfTwo));
   got.forEach((g, i) => !usedG.has(i) && pairs.push({ expected: null, got: g }));
   // keep the list's order for the report
   const pos = (p: Pair): number => (p.expected ? expected.indexOf(p.expected) : expected.length + got.indexOf(p.got as ReadItem));
   return pairs.sort((a, b) => pos(a) - pos(b));
 }
 
-const brandSet = (b: string | string[] | undefined): string[] => (b === undefined ? [] : Array.isArray(b) ? b : [b]).map((x) => canonicalBrand(x, new Set()).toLowerCase()).sort();
+// Same brand, different spelling or script: compare on a squashed form, with a few cross-script aliases.
+const BRAND_ALIASES: Record<string, string> = { رويال: 'royal', العسكر: 'askar', فوم: 'foam', kuwaitiflourmills: 'kuwaiti', ماجي: 'maggi', المراعي: 'almarai' };
+const squashBrand = (x: string): string => {
+  const k = canonicalBrand(x, new Set())
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .replace(/^al(?=[a-z]{3})/, '');
+  return BRAND_ALIASES[k] ?? k;
+};
+const brandSet = (b: string | string[] | undefined): string[] => (b === undefined ? [] : Array.isArray(b) ? b : [b]).map(squashBrand).sort();
 
 interface Score {
   expected: number;
@@ -132,6 +158,11 @@ const emptyScore = (): Score => ({ expected: 0, found: 0, extra: 0, handlingExac
 function score(pairs: Pair[]): Score {
   const s = emptyScore();
   for (const p of pairs) {
+    if (p.secondOfTwo) continue;
+    if (p.expected && isHeading(p.expected)) {
+      if (p.got) s.extra++; // a heading read as an item
+      continue;
+    }
     if (p.expected) s.expected++;
     if (p.expected?.handling === 'ask') s.expectedQuestions++;
     if (p.got?.handling === 'ask') s.questions++;
@@ -152,10 +183,7 @@ function score(pairs: Pair[]): Score {
 
 const add = (a: Score, b: Score): Score => Object.fromEntries(Object.keys(a).map((k) => [k, a[k as keyof Score] + b[k as keyof Score]])) as unknown as Score;
 const pct = (a: number, b: number): string => (b === 0 ? '–' : `${Math.round((100 * a) / b)}%`);
-const cost = (model: string, i: number, o: number): number => {
-  const p = PRICES_PER_MTOK[model];
-  return p ? (i * p.input + o * p.output) / 1e6 : NaN;
-};
+
 const cell = (s: string | null | undefined): string => (s ?? '').replace(/\|/g, '/').replace(/\n/g, ' ');
 
 // ---------- dry run ----------
@@ -182,17 +210,29 @@ interface ListRun {
   pairs: Pair[];
   score: Score;
   ms: number;
-  usage: { inputTokens: number; outputTokens: number };
+  usage: Usage;
   reply?: string;
   replyAttempts?: number;
   replyFallback?: boolean;
   replyRejected?: string[][];
-  replyUsage?: { inputTokens: number; outputTokens: number };
+  replyUsage?: Usage;
   error?: string;
 }
 
 const runs: Record<string, ListRun[]> = {};
-for (const modelId of models) {
+if (rescoreFile) {
+  const saved = JSON.parse(readFileSync(rescoreFile, 'utf8')) as { models: string[]; runs: Record<string, ListRun[]> };
+  models.splice(0, models.length, ...saved.models);
+  for (const m of saved.models) {
+    runs[m] = (saved.runs[m] ?? []).flatMap((r) => {
+      const list = lists.find((l) => l.id === r.list);
+      if (!list) return [];
+      const pairs = align(list.expected, r.pairs.flatMap((p) => (p.got ? [p.got] : [])));
+      return [{ ...r, pairs, score: score(pairs) }];
+    });
+  }
+}
+for (const modelId of rescoreFile ? [] : models) {
   const model: Model = dryRun ? playback() : new AnthropicModel({ apiKey, model: modelId });
   runs[modelId] = [];
   for (const list of lists) {
@@ -230,14 +270,20 @@ out.push('|---|---|---|---|---|---|---|---|---|---|---|');
 for (const m of models) {
   const r = runs[m] ?? [];
   const s = r.reduce((acc, x) => add(acc, x.score), emptyScore());
-  const inTok = r.reduce((n, x) => n + x.usage.inputTokens + (x.replyUsage?.inputTokens ?? 0), 0);
-  const outTok = r.reduce((n, x) => n + x.usage.outputTokens + (x.replyUsage?.outputTokens ?? 0), 0);
+  const usd = r.reduce((n, x) => n + costUsd(m, x.usage) + (x.replyUsage ? costUsd(m, x.replyUsage) : 0), 0);
   const retries = r.reduce((n, x) => n + Math.max(0, (x.replyAttempts ?? 1) - 1), 0);
   const fallbacks = r.filter((x) => x.replyFallback).length;
   const errors = r.filter((x) => x.error).length;
   out.push(
-    `| ${m}${errors ? ` (${errors} errors)` : ''} | ${s.found}/${s.expected} (${pct(s.found, s.expected)}) | ${s.extra} | ${pct(s.handlingExact, s.found)} | ${pct(s.handlingGroup, s.found)} | ${s.brandsRight}/${s.brandsExpected} | ${s.questions} / ${s.expectedQuestions} | ${retries} | ${fallbacks} | ${(r.reduce((n, x) => n + x.ms, 0) / Math.max(1, r.length) / 1000).toFixed(1)}s | ${cost(m, inTok, outTok).toFixed(3)} |`,
+    `| ${m}${errors ? ` (${errors} errors)` : ''} | ${s.found}/${s.expected} (${pct(s.found, s.expected)}) | ${s.extra} | ${pct(s.handlingExact, s.found)} | ${pct(s.handlingGroup, s.found)} | ${s.brandsRight}/${s.brandsExpected} | ${s.questions} / ${s.expectedQuestions} | ${retries} | ${fallbacks} | ${(r.reduce((n, x) => n + x.ms, 0) / Math.max(1, r.length) / 1000).toFixed(1)}s | ${usd.toFixed(3)} (${(usd / Math.max(1, r.length)).toFixed(4)} per list) |`,
   );
+}
+for (const m of models) {
+  const r = runs[m] ?? [];
+  const n = Math.max(1, r.length);
+  const read = r.reduce((u, x) => addUsage(u, x.usage), { inputTokens: 0, outputTokens: 0 } as Usage);
+  const write = r.reduce((u, x) => addUsage(u, x.replyUsage ?? { inputTokens: 0, outputTokens: 0 }), { inputTokens: 0, outputTokens: 0 } as Usage);
+  out.push(`- ${m} tokens per list: reading ${Math.round(read.outputTokens / n)} out, ${Math.round((read.inputTokens + (read.cacheReadTokens ?? 0) + (read.cacheWriteTokens ?? 0)) / n)} in (${Math.round((read.cacheReadTokens ?? 0) / n)} from cache); reply ${Math.round(write.outputTokens / n)} out, ${Math.round((write.inputTokens + (write.cacheReadTokens ?? 0) + (write.cacheWriteTokens ?? 0)) / n)} in (${Math.round((write.cacheReadTokens ?? 0) / n)} from cache).`);
 }
 out.push('', '¹ "Close": assume / fix quietly / fairly sure count as one group (all mean "decide without asking"); ask, conditional and out of scope must match.', '');
 out.push('"Extra items" are things the model listed that the expected reading doesn\'t have (often a heading read as an item, or one item split in two). Check them in the detail below.', '');
@@ -256,7 +302,11 @@ for (const m of models) {
     for (const p of r.pairs) {
       const e = p.expected;
       const g = p.got;
-      const mark = !e ? '➕ ' : !g ? '❌ ' : e.handling !== g.handling ? (GROUP[e.handling] === GROUP[g.handling] ? '≈ ' : '⚠️ ') : '';
+      const mark = p.secondOfTwo
+        ? '↳ '
+        : e && isHeading(e)
+          ? g ? '➕ (heading read as an item) ' : '✓ (heading) '
+          : !e ? '➕ ' : !g ? '❌ ' : e.handling !== g.handling ? (GROUP[e.handling] === GROUP[g.handling] ? '≈ ' : '⚠️ ') : '';
       const aq = g?.question ? `${g.question.text} [${g.question.options.join(' · ')}]` : g?.assumption;
       out.push(`| ${mark}${cell(e ? `${e.text} → ${e.item}` : '—')} | ${e?.handling ?? ''} | ${cell(g ? `${g.text} → ${g.item}` : '—')} | ${g?.handling ?? ''} | ${cell(g?.brands.join(', '))} | ${cell(g?.kind)} | ${cell(aq)} |`);
     }
@@ -267,7 +317,7 @@ for (const m of models) {
     out.push('');
   }
 }
-out.push('Legend: ❌ expected item missing · ➕ extra item · ⚠️ different handling · ≈ different but same group.');
+out.push('Legend: ❌ expected item missing · ➕ extra item · ⚠️ different handling · ≈ different but same group · ↳ second item of a two-item line · ✓ (heading) heading correctly not read as an item.');
 
 mkdirSync('ai/eval/reports', { recursive: true });
 writeFileSync(`ai/eval/reports/benchmark-${date}.md`, out.join('\n'));

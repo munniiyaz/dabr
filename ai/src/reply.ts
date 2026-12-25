@@ -1,7 +1,7 @@
 // Step 3 of a turn: the model writes the friend's reply from the engine's facts [D12–D15, D46].
 // The number check runs on every reply; failures are regenerated, then replaced by a plain template.
 
-import type { Model } from './model.ts';
+import { addUsage, type Model, type Usage } from './model.ts';
 import type { Facts } from './facts.ts';
 import type { Reading } from './understand.ts';
 import { checkNumbers } from './numbers.ts';
@@ -23,7 +23,9 @@ You get the user's message, how it was read, and FACTS computed by the price eng
 - Chatty but short: a few warm sentences. Bold the prices and store names that matter.
 - Lead with the answer: the best single store (bestSingleStore) and, when bestSplit exists, the split side by side, with your honest opinion on whether the split is worth the extra stop. If noSplitBecause is "split_too_small_to_be_worth_it", say a second store isn't worth it.
 - If bestSingleStore.missing is not empty, say that store doesn't have those items.
-- At most ONE opinion or tip per reply (two if the list is long, 20+ items). Pick from tips, threeStoreSplit and caveats only when it really changes the decision. A bigger pack is "better value", never "cheaper", when its total is higher.
+- At most ONE opinion or tip per reply (two if the list is long, 20+ items). Pick from tips, threeStoreSplit and caveats only when it really changes the decision.
+- Tips are about value per liter/kg/piece: a bigger pack is "better value" ("أوفر بالنسبة للتر", "أحسن قيمة"), NEVER "cheaper" or "أرخص", because its total price is higher. Same for betterValuePerUnitByPercent: "أوفر 34% بالنسبة للتر", not "أرخص 34%".
+- splitCostsMoreBy: the split costs more because it adds items the single store doesn't have; say what the extra buys and whether it's worth it.
 - caveats: mention an aging_price or medium_match only if that item decides the result; below_min_order: mention the minimum order when it applies to the option you recommend.
 - onlyFoundInOneStore: say "only found at <store>" briefly if it matters.
 - questions: ask them all in one short line or two; the app shows the options as buttons. If partial is true, say the result covers the other items for now.
@@ -43,7 +45,7 @@ export interface WriteResult {
   usedFallback: boolean;
   /** Numbers rejected on each failed attempt. */
   rejected: string[][];
-  usage: { inputTokens: number; outputTokens: number };
+  usage: Usage;
 }
 
 export const MAX_ATTEMPTS = 3;
@@ -52,7 +54,7 @@ export async function writeReply(model: Model, userMessage: string, reading: Rea
   const factsJson = JSON.stringify(facts ?? {}, null, 1);
   const readingSummary = JSON.stringify({ intent: reading.intent, language: reading.language, season: reading.season });
   const allowed = [factsJson, userMessage];
-  const usage = { inputTokens: 0, outputTokens: 0 };
+  let usage: Usage = { inputTokens: 0, outputTokens: 0 };
   const rejected: string[][] = [];
 
   const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [
@@ -61,8 +63,7 @@ export async function writeReply(model: Model, userMessage: string, reading: Rea
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const res = await model.complete({ system: WRITER_SYSTEM, messages, maxTokens: 1500 });
-    usage.inputTokens += res.usage.inputTokens;
-    usage.outputTokens += res.usage.outputTokens;
+    usage = addUsage(usage, res.usage);
     const check = checkNumbers(res.text, allowed);
     if (check.ok && res.text.trim()) return { reply: res.text.trim(), attempts: attempt, usedFallback: false, rejected, usage };
     rejected.push(check.unsupported);

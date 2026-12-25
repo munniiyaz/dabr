@@ -1,6 +1,6 @@
 # Dabr (دبر): Product Discovery Record
 
-_Living record of the discovery process. Updated as decisions are made. Last updated: 2026-12-14 (decision 49 update)._
+_Living record of the discovery process. Updated as decisions are made. Last updated: 2026-12-25 (decision 51)._
 
 ## Name
 **Dabr (دبر)**: a Najdi word for a smart, resourceful person, especially with money. Someone who knows where and when to put money, what's worth it, and how to find good deals. This is the product's personality in one word: the friend who's "دبر".
@@ -269,6 +269,10 @@ A chat-based AI grocery shopping assistant for Saudi Arabia, launching in Riyadh
     - **Never dropped silently.** Every number in the verdict comes from the engine [D46].
     - **Little history yet** (early on, or a rare item): judge against other stores only, and say that's what the judgment is based on.
     - Clarifications from the same lists: "A او B" brands = either is fine, so pick the better value of the two and say which; a stated count of pieces ("صدور رويال ١٠" = about 10 breasts) is the total amount, so choose packs that add up to about that.
+
+### Technical decisions from the build
+
+51. **AI model: Claude Sonnet 5.5 for both reading the list and writing the reply (decided 2026-12-25).** Based on the first benchmark on the 13 real lists (`ai/eval/reports/benchmark-2026-12-25.md`): Sonnet found 125/126 items with no real reading mistakes, asked 3 extra questions, and wrote replies in light Saudi dialect with honest split opinions. Haiku 5.5 was ~16× cheaper but merged items, dropped brands, asked 6 unnecessary questions (against D8) and misreported one result. Cost measured at ~$0.02–0.06 per list (avg $0.037); to be reduced by trimming the reading output, caching the instructions, and sending small talk to a cheaper model. Re-check when new models come out, using the same benchmark.
 
 ## Assistant suggestions not objected to (treated as accepted, open to revisit)
 

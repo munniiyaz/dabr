@@ -5,8 +5,10 @@ Prices: test slice (Danube real; Carrefour, LuLu, Othaim synthetic). Replies use
 
 | Model | Items found | Extra items | Handling exact | Handling close¹ | Brands right | Questions asked / expected | Number-check retries | Fallbacks | Avg time per list | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| claude-haiku-5-5 | 123/126 (98%) | 1 | 63% | 95% | 13/20 | 11 / 5 | 2 | 0 | 14.1s | 0.030 |
-| claude-sonnet-5-5 | 125/126 (99%) | 1 | 78% | 97% | 15/20 | 7 / 5 | 1 | 0 | 16.8s | 0.485 |
+| claude-haiku-5-5 | 123/125 (98%) | 0 | 63% | 95% | 15/20 | 11 / 5 | 2 | 0 | 14.1s | 0.030 (0.0023 per list) |
+| claude-sonnet-5-5 | 125/125 (100%) | 0 | 78% | 97% | 20/20 | 7 / 5 | 1 | 0 | 16.8s | 0.485 (0.0373 per list) |
+- claude-haiku-5-5 tokens per list: reading 2382 out, 4236 in (0 from cache); reply 792 out, 2899 in (0 from cache).
+- claude-sonnet-5-5 tokens per list: reading 1576 out, 4236 in (0 from cache); reply 757 out, 2743 in (0 from cache).
 
 ¹ "Close": assume / fix quietly / fairly sure count as one group (all mean "decide without asking"); ask, conditional and out of scope must match.
 
@@ -305,7 +307,7 @@ _برجر_ربيان_ كبة
 | Expected | Exp. handling | Model read | Model handling | Brands | Kind | Assumption / question |
 |---|---|---|---|---|---|---|
 | طحين → white flour | assume | طحين → wheat flour | assume |  |  | أخذته طحين قمح عادي |
-| ❌ رز → (heading for the rice types below) | fairly_sure | — |  |  |  |  |
+| ✓ (heading) رز → (heading for the rice types below) | fairly_sure | — |  |  |  |  |
 | رز مصري → Egyptian rice | assume | رز مصري → Egyptian rice | assume |  | rice.egyptian |  |
 | رز بسمتي → basmati rice | assume | رز بسمتي → basmati rice | assume |  | rice.basmati |  |
 | ≈ حليب بودر → powdered milk | fairly_sure | حليب بودر → powdered milk | assume |  |  | أخذته حليب بودرة كامل الدسم |
@@ -422,10 +424,10 @@ _برجر_ربيان_ كبة
 | كزبرة → coriander, bunch | assume | كزبرة → fresh coriander | assume |  | produce.coriander | أخذتها كزبرة طازجة |
 | بصل اخضر → green onion, bunch | assume | بصل اخضر → green onions | assume |  | produce.onion.green | أخذته بصل أخضر طازج |
 | ≈ نعناع رمان → mint + pomegranate (two items) | fairly_sure | نعناع → fresh mint | assume |  | produce.mint | أخذته نعناع طازج |
+| ↳ نعناع رمان → mint + pomegranate (two items) | fairly_sure | رمان → pomegranate | assume |  | produce.pomegranate | أخذته رمان طازج |
 | ليمون → lemons | assume | ليمون → lemons | assume |  | produce.lemon | أخذته ليمون طازج |
 | صنوبر (لو سعره زين) → pine nuts | conditional | صنوبر (لو سعره زين) → pine nuts | conditional |  |  | أخذته صنوبر، بس لو سعره مناسب |
 | ⚠️ بلسم → hair conditioner | fairly_sure | بلسم → balm (unclear type) | ask |  |  | أي نوع بلسم تقصد؟ [بلسم شفايف · بلسم شعر · بلسم جسم] |
-| ➕ — |  | رمان → pomegranate | assume |  | produce.pomegranate | أخذته رمان طازج |
 
 **Dabr's reply** (after 1 number-check retry; rejected: 100):
 
@@ -740,7 +742,7 @@ _برجر_ربيان_ كبة
 | Expected | Exp. handling | Model read | Model handling | Brands | Kind | Assumption / question |
 |---|---|---|---|---|---|---|
 | طحين → white flour | assume | طحين → all-purpose white flour | assume |  |  | أخذته طحين أبيض عادي |
-| ❌ رز → (heading for the rice types below) | fairly_sure | — |  |  |  |  |
+| ✓ (heading) رز → (heading for the rice types below) | fairly_sure | — |  |  |  |  |
 | رز مصري → Egyptian rice | assume | رز مصري → Egyptian rice | assume |  | rice.egyptian | أخذته رز مصري |
 | رز بسمتي → basmati rice | assume | رز بسمتي → basmati rice | assume |  | rice.basmati | أخذته رز بسمتي |
 | ≈ حليب بودر → powdered milk | fairly_sure | حليب بودر → powdered milk | assume |  |  | أخذته حليب بودرة عادي |
@@ -856,10 +858,10 @@ _برجر_ربيان_ كبة
 | كزبرة → coriander, bunch | assume | كزبرة → fresh coriander | assume |  | produce.coriander | أخذتها كزبرة طازجة |
 | بصل اخضر → green onion, bunch | assume | بصل اخضر → green onion | assume |  | produce.onion.green | أخذته بصل أخضر طازج |
 | نعناع رمان → mint + pomegranate (two items) | fairly_sure | نعناع → fresh mint | fairly_sure |  | produce.mint | أخذتهم نعناع ورمان، كل واحد لحاله |
+| ↳ نعناع رمان → mint + pomegranate (two items) | fairly_sure | رمان → pomegranate | fairly_sure |  | produce.pomegranate | أخذتهم نعناع ورمان، كل واحد لحاله |
 | ليمون → lemons | assume | ليمون → lemon | assume |  | produce.lemon | أخذته ليمون طازج |
 | صنوبر (لو سعره زين) → pine nuts | conditional | صنوبر (لو سعره زين) → pine nuts | conditional |  |  | أخذته صنوبر، وبس لو سعره زين |
 | ≈ بلسم → hair conditioner | fairly_sure | بلسم → hair conditioner | assume |  |  | أخذته بلسم للشعر |
-| ➕ — |  | رمان → pomegranate | fairly_sure |  | produce.pomegranate | أخذتهم نعناع ورمان، كل واحد لحاله |
 
 **Dabr's reply**:
 
@@ -871,4 +873,4 @@ _برجر_ربيان_ كبة
 > 
 > أخذت كم افتراض (مثل إني اعتبرت الكزبرة والبصل الأخضر طازجين والبلسم للشعر)، وهي معلّمة في القائمة وتقدر تغيّرها.
 
-Legend: ❌ expected item missing · ➕ extra item · ⚠️ different handling · ≈ different but same group.
+Legend: ❌ expected item missing · ➕ extra item · ⚠️ different handling · ≈ different but same group · ↳ second item of a two-item line · ✓ (heading) heading correctly not read as an item.
