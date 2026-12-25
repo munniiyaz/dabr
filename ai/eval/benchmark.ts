@@ -42,6 +42,7 @@ const models = (arg('--models') ?? 'claude-haiku-5-5,claude-sonnet-5-5').split('
 const onlyLists = arg('--lists')?.split(',');
 const withFull = args.includes('--full');
 const withReplies = !args.includes('--no-replies');
+const label = arg('--label'); // added to the report's file name, e.g. --label after-fixes
 const rescoreFile = arg('--rescore'); // re-score a saved run's readings with the current scoring: no API calls
 const dryRun = args.includes('--dry-run'); // plays back the expected readings: checks the harness, costs nothing
 const apiKey = process.env.ANTHROPIC_API_KEY ?? '';
@@ -261,6 +262,7 @@ for (const modelId of rescoreFile ? [] : models) {
 
 // ---------- report ----------
 const date = new Date().toISOString().slice(0, 10);
+const fileName = `benchmark-${date}${label ? `-${label.replace(/[^\w-]/g, '')}` : ''}`;
 const out: string[] = [];
 out.push(`# AI list-reading benchmark — ${date}`, '');
 out.push(`Lists: ${lists.length} (from \`data/test-lists/real-lists.json\`). Expected readings confirmed by the founder on 2026-12-15.`);
@@ -320,6 +322,6 @@ for (const m of models) {
 out.push('Legend: ❌ expected item missing · ➕ extra item · ⚠️ different handling · ≈ different but same group · ↳ second item of a two-item line · ✓ (heading) heading correctly not read as an item.');
 
 mkdirSync('ai/eval/reports', { recursive: true });
-writeFileSync(`ai/eval/reports/benchmark-${date}.md`, out.join('\n'));
-writeFileSync(`ai/eval/reports/benchmark-${date}.json`, JSON.stringify({ date, models, runs }, null, 1));
-console.log(`\nReport: ai/eval/reports/benchmark-${date}.md`);
+writeFileSync(`ai/eval/reports/${fileName}.md`, out.join('\n'));
+writeFileSync(`ai/eval/reports/${fileName}.json`, JSON.stringify({ date, models, runs }, null, 1));
+console.log(`\nReport: ai/eval/reports/${fileName}.md`);
